@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎓 University Database System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🎓 University Database System</h1>
+            <p>Manage professors and lectures efficiently</p>
+        </header>
+
+        <main class="main-content">
+            <!-- Navigation Cards -->
+            <section class="navigation-cards">
+                <div class="card nav-card" data-action="show-professors">
+                    <div class="card-icon">👨‍🏫</div>
+                    <h3>View Professors</h3>
+                    <p>Browse all professors</p>
+                </div>
+                
+                <div class="card nav-card" data-action="show-lectures">
+                    <div class="card-icon">📚</div>
+                    <h3>View Lectures</h3>
+                    <p>Browse all lectures</p>
+                </div>
+                
+                <div class="card nav-card" data-action="add-professor">
+                    <div class="card-icon">➕</div>
+                    <h3>Add Professor</h3>
+                    <p>Register new professor</p>
+                </div>
+                
+                <div class="card nav-card" data-action="add-lecture">
+                    <div class="card-icon">📝</div>
+                    <h3>Add Lecture</h3>
+                    <p>Create new lecture</p>
+                </div>
+            </section>
+
+            <!-- Dynamic Content Area -->
+            <section class="content-area" id="content-area">
+                <div class="welcome-message">
+                    <h2>Welcome to the University Database System</h2>
+                    <p>Select an option above to get started</p>
+                </div>
+            </section>
+
+            <!-- Forms -->
+            <div class="form-container" id="professor-form" style="display: none;">
+                <h2>➕ Add New Professor</h2>
+                <form class="form">
+                    <div class="form-group">
+                        <label for="prof-name">Professor Name</label>
+                        <input type="text" id="prof-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="prof-email">Email</label>
+                        <input type="email" id="prof-email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="prof-department">Department</label>
+                        <input type="text" id="prof-department" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Add Professor</button>
+                        <button type="button" class="btn btn-secondary" onclick="hideForm('professor-form')">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="form-container" id="lecture-form" style="display: none;">
+                <h2>📝 Add New Lecture</h2>
+                <form class="form">
+                    <div class="form-group">
+                        <label for="lecture-professor">Professor</label>
+                        <select id="lecture-professor" required>
+                            <option value="">Select a professor</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="lecture-title">Lecture Title</label>
+                        <input type="text" id="lecture-title" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="lecture-description">Description</label>
+                        <textarea id="lecture-description" required></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="lecture-room">Room</label>
+                            <input type="text" id="lecture-room" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="lecture-day">Day</label>
+                            <select id="lecture-day" required>
+                                <option value="">Select day</option>
+                                <option value="Monday">Monday</option>
+                                <option value="Tuesday">Tuesday</option>
+                                <option value="Wednesday">Wednesday</option>
+                                <option value="Thursday">Thursday</option>
+                                <option value="Friday">Friday</option>
+                                <option value="Saturday">Saturday</option>
+                                <option value="Sunday">Sunday</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="lecture-time">Time</label>
+                            <input type="time" id="lecture-time" required>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Add Lecture</button>
+                        <button type="button" class="btn btn-secondary" onclick="hideForm('lecture-form')">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Data Display Areas -->
+            <div class="data-container" id="professors-list" style="display: none;">
+                <div class="data-header">
+                    <h2>👨‍🏫 All Professors</h2>
+                    <button class="btn btn-secondary" onclick="hideDataContainer('professors-list')">Close</button>
+                </div>
+                <div class="data-content" id="professors-content">
+                    <!-- Professor data will be populated here -->
+                </div>
+            </div>
+
+            <div class="data-container" id="lectures-list" style="display: none;">
+                <div class="data-header">
+                    <h2>📚 All Lectures</h2>
+                    <button class="btn btn-secondary" onclick="hideDataContainer('lectures-list')">Close</button>
+                </div>
+                <div class="data-content" id="lectures-content">
+                    <!-- Lecture data will be populated here -->
+                </div>
+            </div>
+        </main>
+
+        <!-- Status Messages -->
+        <div class="status-message" id="status-message" style="display: none;">
+            <span id="status-text"></span>
+            <button onclick="hideStatus()" class="status-close">×</button>
+        </div>
+    </div>
+
+    <script>
+        // Fallback JavaScript implementation
+        document.addEventListener('DOMContentLoaded', function() {
+            const apiBase = 'http://localhost:8080/api';
+            
+            // Navigation cards
+            document.querySelectorAll('.nav-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const action = card.dataset.action;
+                    handleNavigation(action);
+                });
+            });
+            
+            async function handleNavigation(action) {
+                hideAllContainers();
+                
+                switch (action) {
+                    case 'show-professors':
+                        await showProfessors();
+                        break;
+                    case 'show-lectures':
+                        await showLectures();
+                        break;
+                    case 'add-professor':
+                        showForm('professor-form');
+                        break;
+                    case 'add-lecture':
+                        showForm('lecture-form');
+                        await loadProfessorsForSelect();
+                        break;
+                }
+            }
+            
+            function hideAllContainers() {
+                document.querySelectorAll('.form-container, .data-container').forEach(el => {
+                    el.style.display = 'none';
+                });
+            }
+            
+            // Make hideAllContainers available globally
+            window.hideAllContainers = hideAllContainers;
+            
+            function showForm(formId) {
+                document.getElementById(formId).style.display = 'flex';
+            }
+            
+            async function showProfessors() {
+                try {
+                    const response = await fetch(`${apiBase}/professors`);
+                    const professors = await response.json();
+                    const content = document.getElementById('professors-content');
+                    
+                    if (professors.length === 0) {
+                        content.innerHTML = '<p class="no-data">No professors found.</p>';
+                    } else {
+                        let html = '';
+                        professors.forEach(prof => {
+                            html += `
+                                <div class="data-item">
+                                    <div class="item-id">ID: ${prof.id}</div>
+                                    <h3>${prof.name}</h3>
+                                    <p><strong>Email:</strong> ${prof.email}</p>
+                                    <p><strong>Department:</strong> ${prof.department}</p>
+                                    <div class="item-actions">
+                                        <button class="btn btn-danger" data-action="delete-prof" data-prof-id="${prof.id}">
+                                            🗑️ Delete
+                                        </button>
+                                        <button class="btn btn-secondary" data-action="show-prof-lectures" data-prof-id="${prof.id}">
+                                            📚 View Lectures
+                                        </button>
+                                        <button class="btn btn-primary" data-action="edit-prof" data-prof-id="${prof.id}" data-prof-name="${prof.name}" data-prof-email="${prof.email}" data-prof-department="${prof.department}">
+                                            ✏️ Edit
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        content.innerHTML = html;
+                        
+                        // Add event listeners for professor action buttons
+                        content.querySelectorAll('[data-action]').forEach(button => {
+                            button.addEventListener('click', (e) => {
+                                const action = e.target.dataset.action;
+                                const profId = parseInt(e.target.dataset.profId);
+                                
+                                if (action === 'delete-prof') {
+                                    deleteProfessor(profId);
+                                } else if (action === 'show-prof-lectures') {
+                                    showLecturesByProfessor(profId);
+                                } else if (action === 'edit-prof') {
+                                    const name = e.target.dataset.profName;
+                                    const email = e.target.dataset.profEmail;
+                                    const department = e.target.dataset.profDepartment;
+                                    editProfessor(profId, name, email, department);
+                                }
+                            });
+                        });
+                    }
+                    
+                    document.getElementById('professors-list').style.display = 'block';
+                } catch (error) {
+                    console.error('Error loading professors:', error);
+                }
+            }
+            
+            async function showLectures() {
+                try {
+                    const response = await fetch(`${apiBase}/lectures`);
+                    const lectures = await response.json();
+                    const content = document.getElementById('lectures-content');
+                    
+                    if (lectures.length === 0) {
+                        content.innerHTML = '<p class="no-data">No lectures found.</p>';
+                    } else {
+                        let html = '';
+                        lectures.forEach(lecture => {
+                            html += `
+                                <div class="data-item">
+                                    <div class="item-id">ID: ${lecture.id}</div>
+                                    <h3>${lecture.title}</h3>
+                                    <p><strong>Description:</strong> ${lecture.description}</p>
+                                    <p><strong>Room:</strong> ${lecture.room}</p>
+                                    <p><strong>Schedule:</strong> ${lecture.day} at ${lecture.time}</p>
+                                    <div class="item-actions">
+                                        <button class="btn btn-danger" data-action="delete-lecture" data-lecture-id="${lecture.id}">
+                                            🗑️ Delete
+                                        </button>
+                                        <button class="btn btn-primary" data-action="edit-lecture" data-lecture-id="${lecture.id}" data-lecture-title="${lecture.title}" data-lecture-description="${lecture.description}" data-lecture-professor="${lecture.professor_id}" data-lecture-room="${lecture.room}" data-lecture-day="${lecture.day}" data-lecture-time="${lecture.time}">
+                                            ✏️ Edit
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        content.innerHTML = html;
+                        
+                        // Add event listeners for lecture action buttons
+                        content.querySelectorAll('[data-action]').forEach(button => {
+                            button.addEventListener('click', (e) => {
+                                const action = e.target.dataset.action;
+                                const lectureId = parseInt(e.target.dataset.lectureId);
+                                
+                                if (action === 'delete-lecture') {
+                                    deleteLecture(lectureId);
+                                } else if (action === 'edit-lecture') {
+                                    const title = e.target.dataset.lectureTitle;
+                                    const description = e.target.dataset.lectureDescription;
+                                    const professorId = parseInt(e.target.dataset.lectureProfessor);
+                                    const room = e.target.dataset.lectureRoom;
+                                    const day = e.target.dataset.lectureDay;
+                                    const time = e.target.dataset.lectureTime;
+                                    editLecture(lectureId, title, description, professorId, room, day, time);
+                                }
+                            });
+                        });
+                    }
+                    
+                    document.getElementById('lectures-list').style.display = 'block';
+                } catch (error) {
+                    console.error('Error loading lectures:', error);
+                }
+            }
+            
+            async function loadProfessorsForSelect() {
+                try {
+                    const response = await fetch(`${apiBase}/professors`);
+                    const professors = await response.json();
+                    const select = document.getElementById('lecture-professor');
+                    
+                    // Clear existing options except first
+                    while (select.children.length > 1) {
+                        select.removeChild(select.lastChild);
+                    }
+                    
+                    professors.forEach(prof => {
+                        const option = document.createElement('option');
+                        option.value = prof.id;
+                        option.textContent = `${prof.name} (${prof.department})`;
+                        select.appendChild(option);
+                    });
+                } catch (error) {
+                    console.error('Error loading professors:', error);
+                }
+            }
+            
+            // Form submissions
+            document.querySelector('#professor-form form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const name = document.getElementById('prof-name').value.trim();
+                const email = document.getElementById('prof-email').value.trim();
+                const department = document.getElementById('prof-department').value.trim();
+                const editId = document.getElementById('professor-form').dataset.editId;
+                
+                if (name && email && department) {
+                    try {
+                        if (editId) {
+                            // Update existing professor
+                            await fetch(`${apiBase}/professors/${editId}`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ name, email, department })
+                            });
+                            alert('✅ Professor updated successfully!');
+                        } else {
+                            // Add new professor
+                            await fetch(`${apiBase}/professors`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ name, email, department })
+                            });
+                            alert('✅ Professor added successfully!');
+                        }
+                        
+                        // Reset form
+                        document.getElementById('prof-name').value = '';
+                        document.getElementById('prof-email').value = '';
+                        document.getElementById('prof-department').value = '';
+                        document.querySelector('#professor-form h2').textContent = '➕ Add New Professor';
+                        delete document.getElementById('professor-form').dataset.editId;
+                        hideForm('professor-form');
+                        
+                        // Refresh professors list if it's open
+                        if (document.getElementById('professors-list').style.display === 'block') {
+                            await showProfessors();
+                        }
+                        
+                    } catch (error) {
+                        alert('❌ Error saving professor');
+                    }
+                }
+            });
+            
+            document.querySelector('#lecture-form form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const professorId = parseInt(document.getElementById('lecture-professor').value);
+                const title = document.getElementById('lecture-title').value.trim();
+                const description = document.getElementById('lecture-description').value.trim();
+                const room = document.getElementById('lecture-room').value.trim();
+                const day = document.getElementById('lecture-day').value.trim();
+                const time = document.getElementById('lecture-time').value.trim();
+                const editId = document.getElementById('lecture-form').dataset.editId;
+                
+                if (professorId && title && description && room && day && time) {
+                    try {
+                        if (editId) {
+                            // Update existing lecture
+                            await fetch(`${apiBase}/lectures/${editId}`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    title, description, professor_id: professorId, room, day, time
+                                })
+                            });
+                            alert('✅ Lecture updated successfully!');
+                        } else {
+                            // Add new lecture
+                            await fetch(`${apiBase}/lectures`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    title, description, professor_id: professorId, room, day, time
+                                })
+                            });
+                            alert('✅ Lecture added successfully!');
+                        }
+                        
+                        // Reset form
+                        document.getElementById('lecture-professor').value = '';
+                        document.getElementById('lecture-title').value = '';
+                        document.getElementById('lecture-description').value = '';
+                        document.getElementById('lecture-room').value = '';
+                        document.getElementById('lecture-day').value = '';
+                        document.getElementById('lecture-time').value = '';
+                        document.querySelector('#lecture-form h2').textContent = '📝 Add New Lecture';
+                        delete document.getElementById('lecture-form').dataset.editId;
+                        hideForm('lecture-form');
+                        
+                        // Refresh lectures list if it's open
+                        if (document.getElementById('lectures-list').style.display === 'block') {
+                            await showLectures();
+                        }
+                        
+                    } catch (error) {
+                        alert('❌ Error saving lecture');
+                    }
+                }
+            });
+        });
+        
+        function hideForm(formId) {
+            document.getElementById(formId).style.display = 'none';
+        }
+        
+        function hideDataContainer(containerId) {
+            document.getElementById(containerId).style.display = 'none';
+        }
+        
+        function hideStatus() {
+            document.getElementById('status-message').style.display = 'none';
+        }
+        
+        // Delete functions
+        async function deleteProfessor(id) {
+            if (confirm('⚠️ This will also delete all lectures by this professor. Continue?')) {
+                try {
+                    await fetch(`http://localhost:8080/api/professors/${id}`, {
+                        method: 'DELETE'
+                    });
+                    alert('✅ Professor deleted successfully!');
+                    
+                    // Always refresh the professors list
+                    await showProfessors();
+                    
+                    // Also refresh professors dropdown if lecture form is open
+                    await loadProfessorsForSelect();
+                    
+                } catch (error) {
+                    alert('❌ Error deleting professor');
+                }
+            }
+        }
+        
+        async function deleteLecture(id) {
+            if (confirm('Are you sure you want to delete this lecture?')) {
+                try {
+                    await fetch(`http://localhost:8080/api/lectures/${id}`, {
+                        method: 'DELETE'
+                    });
+                    alert('✅ Lecture deleted successfully!');
+                    
+                    // Check if we're showing all lectures or lectures by professor
+                    const lecturesContent = document.getElementById('lectures-content');
+                    if (lecturesContent.innerHTML.includes('Lectures by ')) {
+                        // We're showing lectures by a specific professor, need to refresh that view
+                        // Extract professor ID from the content and refresh
+                        const currentView = lecturesContent.innerHTML;
+                        const professorMatch = currentView.match(/Lectures by (.+?)</);
+                        if (professorMatch) {
+                            // Find professor by name and refresh their lectures
+                            const professors = await (await fetch(`http://localhost:8080/api/professors`)).json();
+                            const professor = professors.find(p => p.name === professorMatch[1]);
+                            if (professor) {
+                                await showLecturesByProfessor(professor.id);
+                            }
+                        }
+                    } else {
+                        // We're showing all lectures, refresh that view
+                        await showLectures();
+                    }
+                    
+                } catch (error) {
+                    alert('❌ Error deleting lecture');
+                }
+            }
+        }
+        
+        // Edit functions
+        function editProfessor(id, name, email, department) {
+            // Hide all data containers first
+            hideAllContainers();
+            
+            // Pre-fill the form with current values
+            document.getElementById('prof-name').value = name;
+            document.getElementById('prof-email').value = email;
+            document.getElementById('prof-department').value = department;
+            
+            // Change form title
+            document.querySelector('#professor-form h2').textContent = '✏️ Edit Professor';
+            
+            // Store the ID for updating
+            document.getElementById('professor-form').dataset.editId = id;
+            
+            // Show the form
+            document.getElementById('professor-form').style.display = 'flex';
+        }
+        
+        function editLecture(id, title, description, professorId, room, day, time) {
+            // Hide all data containers first
+            hideAllContainers();
+            
+            // Load professors for select first, then fill form
+            loadProfessorsForSelect().then(() => {
+                // Pre-fill the form with current values
+                document.getElementById('lecture-title').value = title;
+                document.getElementById('lecture-description').value = description;
+                document.getElementById('lecture-professor').value = professorId;
+                document.getElementById('lecture-room').value = room;
+                document.getElementById('lecture-day').value = day;
+                document.getElementById('lecture-time').value = time;
+                
+                // Change form title
+                document.querySelector('#lecture-form h2').textContent = '✏️ Edit Lecture';
+                
+                // Store the ID for updating
+                document.getElementById('lecture-form').dataset.editId = id;
+                
+                // Show the form
+                document.getElementById('lecture-form').style.display = 'flex';
+            });
+        }
+        
+        async function showLecturesByProfessor(professorId) {
+            try {
+                const [lecturesResponse, professorsResponse] = await Promise.all([
+                    fetch(`http://localhost:8080/api/professors/${professorId}/lectures`),
+                    fetch(`http://localhost:8080/api/professors`)
+                ]);
+                
+                const lectures = await lecturesResponse.json();
+                const professors = await professorsResponse.json();
+                const professor = professors.find(p => p.id === professorId);
+                
+                const content = document.getElementById('lectures-content');
+                
+                if (lectures.length === 0) {
+                    content.innerHTML = `<p class="no-data">No lectures found for ${professor.name}.</p>`;
+                } else {
+                    let html = `<h3>Lectures by ${professor.name}</h3>`;
+                    lectures.forEach(lecture => {
+                        html += `
+                            <div class="data-item">
+                                <div class="item-id">ID: ${lecture.id}</div>
+                                <h3>${lecture.title}</h3>
+                                <p><strong>Description:</strong> ${lecture.description}</p>
+                                <p><strong>Room:</strong> ${lecture.room}</p>
+                                <p><strong>Schedule:</strong> ${lecture.day} at ${lecture.time}</p>
+                                <div class="item-actions">
+                                    <button class="btn btn-danger" data-action="delete-lecture" data-lecture-id="${lecture.id}">
+                                        🗑️ Delete
+                                    </button>
+                                    <button class="btn btn-primary" data-action="edit-lecture" data-lecture-id="${lecture.id}" data-lecture-title="${lecture.title}" data-lecture-description="${lecture.description}" data-lecture-professor="${lecture.professor_id}" data-lecture-room="${lecture.room}" data-lecture-day="${lecture.day}" data-lecture-time="${lecture.time}">
+                                        ✏️ Edit
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    content.innerHTML = html;
+                    
+                    // Add event listeners for lecture action buttons
+                    content.querySelectorAll('[data-action]').forEach(button => {
+                        button.addEventListener('click', (e) => {
+                            const action = e.target.dataset.action;
+                            const lectureId = parseInt(e.target.dataset.lectureId);
+                            
+                            if (action === 'delete-lecture') {
+                                deleteLecture(lectureId);
+                            } else if (action === 'edit-lecture') {
+                                const title = e.target.dataset.lectureTitle;
+                                const description = e.target.dataset.lectureDescription;
+                                const professorId = parseInt(e.target.dataset.lectureProfessor);
+                                const room = e.target.dataset.lectureRoom;
+                                const day = e.target.dataset.lectureDay;
+                                const time = e.target.dataset.lectureTime;
+                                editLecture(lectureId, title, description, professorId, room, day, time);
+                            }
+                        });
+                    });
+                }
+                
+                document.getElementById('lectures-list').style.display = 'block';
+            } catch (error) {
+                console.error('Error loading professor lectures:', error);
+            }
+        }
+    </script>
+</body>
+</html>
